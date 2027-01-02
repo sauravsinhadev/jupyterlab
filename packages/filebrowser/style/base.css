@@ -485,8 +485,46 @@
 | FileBrowser movable sections
 |----------------------------------------------------------------------------*/
 
-.jp-FileBrowser-accordion {
-  flex: 1 1 auto;
-  position: relative;
-  min-height: 0;
+.jp-DirListing-renameWrapper {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
 }
+
+.jp-DirListing-renameWrapper .jp-DirListing-editor {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.jp-DirListing-renameWarning {
+  position: static;
+  display: block;
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--jp-error-color1);
+  border: 1px solid var(--jp-error-color1);
+  border-radius: 2px;
+  font-size: var(--jp-ui-font-size1);
+  line-height: normal;
+  max-width: 300px;
+  white-space: normal;
+  box-sizing: border-box;
+}
+
+.jp-DirListing-renameWarning[hidden] {
+  display: none;
+}
+
+.jp-DirListing-editor.jp-mod-invalid {
+  border: 1px solid var(--jp-error-color1);
+  outline: none;
+}
+
+/*-----------------------------------------------------------------------------
+| Vs Code style Rename sections
+|----------------------------------------------------------------------------*/

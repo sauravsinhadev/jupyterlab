@@ -2685,7 +2685,17 @@ export class DirListing extends Widget {
     const newName = await Private.userInputForRename(
       nameNode,
       this._editNode,
-      original
+      original,
+      name => {
+        if (!isValidFileName(name) || name === original) {
+          return false;
+        }
+
+        return Array.from(this._model.items()).some(
+          existing => existing.name === name && existing.path !== item.path
+        );
+      },
+      this._trans.__('A file or folder with this name already exists.')
     );
 
     // Check if the widget was disposed during the `await`.
@@ -4053,11 +4063,24 @@ namespace Private {
   export function userInputForRename(
     text: HTMLElement,
     edit: HTMLInputElement,
-    original: string
+    original: string,
+    isNameTaken: (name: string) => boolean,
+    conflictMessage: string
   ): Promise<string> {
     const parent = text.parentElement!;
-    parent.replaceChild(edit, text);
+
+    const warning = document.createElement('div');
+    warning.className = 'jp-DirListing-renameWarning';
+    warning.setAttribute('role', 'alert');
+    warning.hidden = true;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'jp-DirListing-renameWrapper';
+
+    parent.replaceChild(wrapper, text);
+    wrapper.appendChild(edit);
+    wrapper.appendChild(warning);
     edit.focus();
+
     const index = edit.value.lastIndexOf('.');
     if (index === -1) {
       edit.setSelectionRange(0, edit.value.length);
@@ -4065,11 +4088,31 @@ namespace Private {
       edit.setSelectionRange(0, index);
     }
 
+    const validateName = (): void => {
+      const name = edit.value.trim();
+      const hasConflict =
+        name !== original && isValidFileName(name) && isNameTaken(name);
+
+      warning.hidden = !hasConflict;
+      warning.textContent = hasConflict ? conflictMessage : '';
+
+      edit.classList.toggle('jp-mod-invalid', hasConflict);
+      edit.setAttribute('aria-invalid', String(hasConflict));
+    };
+
+    edit.addEventListener('input', validateName);
+
     return new Promise<string>(resolve => {
       edit.onblur = () => {
-        parent.replaceChild(text, edit);
+        edit.removeEventListener('input', validateName);
+        warning.remove();
+        edit.classList.remove('jp-mod-invalid');
+        edit.removeAttribute('aria-invalid');
+
+        parent.replaceChild(text, wrapper);
         resolve(edit.value);
       };
+
       edit.onkeydown = (event: KeyboardEvent) => {
         switch (event.key) {
           case 'Enter':
@@ -4077,20 +4120,21 @@ namespace Private {
             event.preventDefault();
             edit.blur();
             break;
+
           case 'Escape':
             event.stopPropagation();
             event.preventDefault();
             edit.value = original;
             edit.blur();
-            // Put focus back on the text node. That way the user can, for
-            // example, press the keyboard shortcut to go back into edit mode,
-            // and it will work.
             text.focus();
             break;
+
           default:
             break;
         }
       };
+
+      validateName();
     });
   }
 
